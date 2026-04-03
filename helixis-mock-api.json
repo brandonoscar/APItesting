@@ -1,0 +1,1048 @@
+{
+  "uuid": "helixis-mock-api",
+  "lastMigration": 32,
+  "name": "Helixis Mock API",
+  "endpointPrefix": "",
+  "latency": 0,
+  "port": 3001,
+  "hostname": "0.0.0.0",
+  "folders": [],
+  "routes": [
+    {
+      "uuid": "auth-login",
+      "type": "http",
+      "documentation": "Login endpoint - returns token and userId",
+      "method": "post",
+      "endpoint": "api/auth/login",
+      "responses": [
+        {
+          "uuid": "auth-login-success",
+          "body": "{\n  \"token\": \"mock-jwt-{{faker 'string.alphanumeric' length=32}}\",\n  \"userId\": \"user-{{faker 'string.alphanumeric' length=8}}\",\n  \"expiresAt\": \"{{faker 'date.future'}}\"\n}",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "Login success",
+          "headers": [
+            { "key": "Content-Type", "value": "application/json" }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [
+            {
+              "target": "body",
+              "modifier": "email",
+              "value": ".+",
+              "invert": false,
+              "operator": "regex"
+            }
+          ],
+          "rulesOperator": "AND",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "auth-login-invalid",
+          "body": "{\n  \"error\": \"Invalid credentials\"\n}",
+          "latency": 0,
+          "statusCode": 401,
+          "label": "Invalid credentials",
+          "headers": [
+            { "key": "Content-Type", "value": "application/json" }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null
+    },
+    {
+      "uuid": "auth-verify-token",
+      "type": "http",
+      "documentation": "Verify a JWT token",
+      "method": "post",
+      "endpoint": "api/auth/verify-token",
+      "responses": [
+        {
+          "uuid": "auth-verify-success",
+          "body": "{\n  \"valid\": true,\n  \"userId\": \"user-abc12345\"\n}",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "Token valid",
+          "headers": [
+            { "key": "Content-Type", "value": "application/json" }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [
+            {
+              "target": "body",
+              "modifier": "token",
+              "value": ".+",
+              "invert": false,
+              "operator": "regex"
+            }
+          ],
+          "rulesOperator": "AND",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "auth-verify-fail",
+          "body": "{\n  \"valid\": false,\n  \"error\": \"Token expired or invalid\"\n}",
+          "latency": 0,
+          "statusCode": 401,
+          "label": "Token invalid",
+          "headers": [
+            { "key": "Content-Type", "value": "application/json" }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null
+    },
+    {
+      "uuid": "auth-logout",
+      "type": "http",
+      "documentation": "Logout endpoint",
+      "method": "post",
+      "endpoint": "api/auth/logout",
+      "responses": [
+        {
+          "uuid": "auth-logout-success",
+          "body": "{\n  \"message\": \"Logged out successfully\"\n}",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "Logout success",
+          "headers": [
+            { "key": "Content-Type", "value": "application/json" }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null
+    },
+    {
+      "uuid": "keys-create",
+      "type": "http",
+      "documentation": "Onboarding saves a new API key",
+      "method": "post",
+      "endpoint": "api/keys",
+      "responses": [
+        {
+          "uuid": "keys-create-unauthorized",
+          "body": "{\n  \"error\": \"Unauthorized\"\n}",
+          "latency": 0,
+          "statusCode": 401,
+          "label": "Unauthorized - no token",
+          "headers": [
+            { "key": "Content-Type", "value": "application/json" }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [
+            {
+              "target": "header",
+              "modifier": "Authorization",
+              "value": "Bearer .+",
+              "invert": true,
+              "operator": "regex"
+            }
+          ],
+          "rulesOperator": "AND",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "keys-create-validation-error",
+          "body": "{\n  \"error\": \"Validation failed\",\n  \"fields\": [\"userId\", \"service\", \"apiKey\"]\n}",
+          "latency": 0,
+          "statusCode": 422,
+          "label": "Validation error - missing fields",
+          "headers": [
+            { "key": "Content-Type", "value": "application/json" }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [
+            {
+              "target": "header",
+              "modifier": "Authorization",
+              "value": "Bearer .+",
+              "invert": false,
+              "operator": "regex"
+            },
+            {
+              "target": "body",
+              "modifier": "service",
+              "value": "^$",
+              "invert": false,
+              "operator": "regex"
+            }
+          ],
+          "rulesOperator": "AND",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "keys-create-success",
+          "body": "{\n  \"id\": \"key-{{faker 'string.alphanumeric' length=12}}\",\n  \"userId\": \"{{{body 'userId'}}}\",\n  \"service\": \"{{{body 'service'}}}\",\n  \"label\": \"{{{body 'label'}}}\",\n  \"createdAt\": \"{{now}}\"\n}",
+          "latency": 0,
+          "statusCode": 201,
+          "label": "Key created",
+          "headers": [
+            { "key": "Content-Type", "value": "application/json" }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [
+            {
+              "target": "header",
+              "modifier": "Authorization",
+              "value": "Bearer .+",
+              "invert": false,
+              "operator": "regex"
+            }
+          ],
+          "rulesOperator": "AND",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null
+    },
+    {
+      "uuid": "keys-list",
+      "type": "http",
+      "documentation": "Sidebar fetches all keys for a user",
+      "method": "get",
+      "endpoint": "api/keys",
+      "responses": [
+        {
+          "uuid": "keys-list-unauthorized",
+          "body": "{\n  \"error\": \"Unauthorized\"\n}",
+          "latency": 0,
+          "statusCode": 401,
+          "label": "Unauthorized",
+          "headers": [
+            { "key": "Content-Type", "value": "application/json" }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [
+            {
+              "target": "header",
+              "modifier": "Authorization",
+              "value": "Bearer .+",
+              "invert": true,
+              "operator": "regex"
+            }
+          ],
+          "rulesOperator": "AND",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "keys-list-success",
+          "body": "[\n  {\n    \"id\": \"key-goog001\",\n    \"service\": \"google\",\n    \"label\": \"Google API — Maps & Places\",\n    \"maskedKey\": \"AIza****7f3a\",\n    \"status\": \"active\",\n    \"createdAt\": \"2026-03-15T10:30:00Z\"\n  },\n  {\n    \"id\": \"key-goog002\",\n    \"service\": \"google\",\n    \"label\": \"Google API — Gmail & Calendar\",\n    \"maskedKey\": \"AIza****9b2c\",\n    \"status\": \"active\",\n    \"createdAt\": \"2026-03-16T14:20:00Z\"\n  },\n  {\n    \"id\": \"key-appf001\",\n    \"service\": \"appfolio\",\n    \"label\": \"AppFolio Property Manager\",\n    \"maskedKey\": \"af-****d4e1\",\n    \"status\": \"active\",\n    \"createdAt\": \"2026-03-17T09:00:00Z\"\n  },\n  {\n    \"id\": \"key-oai001\",\n    \"service\": \"openai\",\n    \"label\": \"OpenAI — GPT & Embeddings\",\n    \"maskedKey\": \"sk-****8k2m\",\n    \"status\": \"active\",\n    \"createdAt\": \"2026-03-18T11:45:00Z\"\n  },\n  {\n    \"id\": \"key-build001\",\n    \"service\": \"buildium\",\n    \"label\": \"Buildium Property Management\",\n    \"maskedKey\": \"bd-****a3f7\",\n    \"status\": \"active\",\n    \"createdAt\": \"2026-03-20T08:15:00Z\"\n  }\n]",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "Keys list with Google, AppFolio, Buildium",
+          "headers": [
+            { "key": "Content-Type", "value": "application/json" }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [
+            {
+              "target": "header",
+              "modifier": "Authorization",
+              "value": "Bearer .+",
+              "invert": false,
+              "operator": "regex"
+            },
+            {
+              "target": "query",
+              "modifier": "userId",
+              "value": ".+",
+              "invert": false,
+              "operator": "regex"
+            }
+          ],
+          "rulesOperator": "AND",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "keys-list-missing-userid",
+          "body": "{\n  \"error\": \"userId is required\"\n}",
+          "latency": 0,
+          "statusCode": 400,
+          "label": "Missing userId param",
+          "headers": [
+            { "key": "Content-Type", "value": "application/json" }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null
+    },
+    {
+      "uuid": "keys-get-single",
+      "type": "http",
+      "documentation": "Get single key detail",
+      "method": "get",
+      "endpoint": "api/keys/:id",
+      "responses": [
+        {
+          "uuid": "keys-get-unauthorized",
+          "body": "{\n  \"error\": \"Unauthorized\"\n}",
+          "latency": 0,
+          "statusCode": 401,
+          "label": "Unauthorized",
+          "headers": [
+            { "key": "Content-Type", "value": "application/json" }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [
+            {
+              "target": "header",
+              "modifier": "Authorization",
+              "value": "Bearer .+",
+              "invert": true,
+              "operator": "regex"
+            }
+          ],
+          "rulesOperator": "AND",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "keys-get-not-found",
+          "body": "{\n  \"error\": \"Not found\"\n}",
+          "latency": 0,
+          "statusCode": 404,
+          "label": "Key not found",
+          "headers": [
+            { "key": "Content-Type", "value": "application/json" }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [
+            {
+              "target": "header",
+              "modifier": "Authorization",
+              "value": "Bearer .+",
+              "invert": false,
+              "operator": "regex"
+            },
+            {
+              "target": "params",
+              "modifier": "id",
+              "value": "nonexistent.*",
+              "invert": false,
+              "operator": "regex"
+            }
+          ],
+          "rulesOperator": "AND",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "keys-get-success",
+          "body": "{\n  \"id\": \"{{urlParam 'id'}}\",\n  \"service\": \"google\",\n  \"label\": \"Google API — Maps & Places\",\n  \"maskedKey\": \"AIza****7f3a\",\n  \"status\": \"active\",\n  \"userId\": \"user-abc12345\",\n  \"createdAt\": \"2026-03-15T10:30:00Z\",\n  \"lastUsed\": \"2026-04-01T16:20:00Z\"\n}",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "Key detail",
+          "headers": [
+            { "key": "Content-Type", "value": "application/json" }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [
+            {
+              "target": "header",
+              "modifier": "Authorization",
+              "value": "Bearer .+",
+              "invert": false,
+              "operator": "regex"
+            }
+          ],
+          "rulesOperator": "AND",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null
+    },
+    {
+      "uuid": "keys-delete",
+      "type": "http",
+      "documentation": "Revoke/remove a key",
+      "method": "delete",
+      "endpoint": "api/keys/:id",
+      "responses": [
+        {
+          "uuid": "keys-delete-unauthorized",
+          "body": "{\n  \"error\": \"Unauthorized\"\n}",
+          "latency": 0,
+          "statusCode": 401,
+          "label": "Unauthorized",
+          "headers": [
+            { "key": "Content-Type", "value": "application/json" }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [
+            {
+              "target": "header",
+              "modifier": "Authorization",
+              "value": "Bearer .+",
+              "invert": true,
+              "operator": "regex"
+            }
+          ],
+          "rulesOperator": "AND",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "keys-delete-success",
+          "body": "",
+          "latency": 0,
+          "statusCode": 204,
+          "label": "Key deleted",
+          "headers": [],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [
+            {
+              "target": "header",
+              "modifier": "Authorization",
+              "value": "Bearer .+",
+              "invert": false,
+              "operator": "regex"
+            }
+          ],
+          "rulesOperator": "AND",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null
+    },
+    {
+      "uuid": "keys-validate",
+      "type": "http",
+      "documentation": "Validate if a stored key still works",
+      "method": "post",
+      "endpoint": "api/keys/:id/validate",
+      "responses": [
+        {
+          "uuid": "keys-validate-unauthorized",
+          "body": "{\n  \"error\": \"Unauthorized\"\n}",
+          "latency": 0,
+          "statusCode": 401,
+          "label": "Unauthorized",
+          "headers": [
+            { "key": "Content-Type", "value": "application/json" }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [
+            {
+              "target": "header",
+              "modifier": "Authorization",
+              "value": "Bearer .+",
+              "invert": true,
+              "operator": "regex"
+            }
+          ],
+          "rulesOperator": "AND",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "keys-validate-success",
+          "body": "{\n  \"valid\": true,\n  \"service\": \"google\",\n  \"lastChecked\": \"{{now}}\"\n}",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "Key is valid",
+          "headers": [
+            { "key": "Content-Type", "value": "application/json" }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [
+            {
+              "target": "header",
+              "modifier": "Authorization",
+              "value": "Bearer .+",
+              "invert": false,
+              "operator": "regex"
+            }
+          ],
+          "rulesOperator": "AND",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null
+    },
+    {
+      "uuid": "onboarding-status-get",
+      "type": "http",
+      "documentation": "Get onboarding status for a user",
+      "method": "get",
+      "endpoint": "api/users/:userId/onboarding-status",
+      "responses": [
+        {
+          "uuid": "onboarding-status-unauthorized",
+          "body": "{\n  \"error\": \"Unauthorized\"\n}",
+          "latency": 0,
+          "statusCode": 401,
+          "label": "Unauthorized",
+          "headers": [
+            { "key": "Content-Type", "value": "application/json" }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [
+            {
+              "target": "header",
+              "modifier": "Authorization",
+              "value": "Bearer .+",
+              "invert": true,
+              "operator": "regex"
+            }
+          ],
+          "rulesOperator": "AND",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "onboarding-status-success",
+          "body": "{\n  \"completed\": true,\n  \"steps\": {\n    \"accountCreated\": true,\n    \"keysAdded\": true,\n    \"preferencesSet\": true,\n    \"integrationTested\": true,\n    \"googleApiConfigured\": true,\n    \"appfolioConnected\": true,\n    \"buildiumConnected\": true\n  },\n  \"completedAt\": \"2026-03-20T12:00:00Z\"\n}",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "Onboarding complete",
+          "headers": [
+            { "key": "Content-Type", "value": "application/json" }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [
+            {
+              "target": "header",
+              "modifier": "Authorization",
+              "value": "Bearer .+",
+              "invert": false,
+              "operator": "regex"
+            }
+          ],
+          "rulesOperator": "AND",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null
+    },
+    {
+      "uuid": "onboarding-status-update",
+      "type": "http",
+      "documentation": "Update onboarding step",
+      "method": "put",
+      "endpoint": "api/users/:userId/onboarding-status",
+      "responses": [
+        {
+          "uuid": "onboarding-status-update-unauthorized",
+          "body": "{\n  \"error\": \"Unauthorized\"\n}",
+          "latency": 0,
+          "statusCode": 401,
+          "label": "Unauthorized",
+          "headers": [
+            { "key": "Content-Type", "value": "application/json" }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [
+            {
+              "target": "header",
+              "modifier": "Authorization",
+              "value": "Bearer .+",
+              "invert": true,
+              "operator": "regex"
+            }
+          ],
+          "rulesOperator": "AND",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "onboarding-status-update-success",
+          "body": "{\n  \"updated\": true,\n  \"completedAt\": \"{{now}}\"\n}",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "Step updated",
+          "headers": [
+            { "key": "Content-Type", "value": "application/json" }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [
+            {
+              "target": "header",
+              "modifier": "Authorization",
+              "value": "Bearer .+",
+              "invert": false,
+              "operator": "regex"
+            }
+          ],
+          "rulesOperator": "AND",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null
+    },
+    {
+      "uuid": "user-config-get",
+      "type": "http",
+      "documentation": "Get user config/preferences",
+      "method": "get",
+      "endpoint": "api/users/:userId/config",
+      "responses": [
+        {
+          "uuid": "user-config-get-unauthorized",
+          "body": "{\n  \"error\": \"Unauthorized\"\n}",
+          "latency": 0,
+          "statusCode": 401,
+          "label": "Unauthorized",
+          "headers": [
+            { "key": "Content-Type", "value": "application/json" }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [
+            {
+              "target": "header",
+              "modifier": "Authorization",
+              "value": "Bearer .+",
+              "invert": true,
+              "operator": "regex"
+            }
+          ],
+          "rulesOperator": "AND",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "user-config-get-success",
+          "body": "{\n  \"userId\": \"{{urlParam 'userId'}}\",\n  \"theme\": \"dark\",\n  \"defaultService\": \"google\",\n  \"notifications\": true,\n  \"sidebarPosition\": \"right\",\n  \"autoRefreshInterval\": 300,\n  \"enabledIntegrations\": [\"google\", \"appfolio\", \"buildium\", \"openai\"],\n  \"googleConfig\": {\n    \"enabledApis\": [\"maps\", \"places\", \"gmail\", \"calendar\"],\n    \"projectId\": \"helixis-prod-01\",\n    \"quotaAlertThreshold\": 80\n  },\n  \"appfolioConfig\": {\n    \"propertyManagerUrl\": \"https://helixis.appfolio.com\",\n    \"syncFrequency\": \"hourly\",\n    \"autoSyncEnabled\": true\n  },\n  \"buildiumConfig\": {\n    \"accountDomain\": \"helixis.buildium.com\",\n    \"syncFrequency\": \"daily\",\n    \"autoSyncEnabled\": true\n  },\n  \"updatedAt\": \"2026-03-28T14:00:00Z\"\n}",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "User config with Google, AppFolio, Buildium",
+          "headers": [
+            { "key": "Content-Type", "value": "application/json" }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [
+            {
+              "target": "header",
+              "modifier": "Authorization",
+              "value": "Bearer .+",
+              "invert": false,
+              "operator": "regex"
+            }
+          ],
+          "rulesOperator": "AND",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null
+    },
+    {
+      "uuid": "user-config-update",
+      "type": "http",
+      "documentation": "Update user config/preferences",
+      "method": "put",
+      "endpoint": "api/users/:userId/config",
+      "responses": [
+        {
+          "uuid": "user-config-update-unauthorized",
+          "body": "{\n  \"error\": \"Unauthorized\"\n}",
+          "latency": 0,
+          "statusCode": 401,
+          "label": "Unauthorized",
+          "headers": [
+            { "key": "Content-Type", "value": "application/json" }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [
+            {
+              "target": "header",
+              "modifier": "Authorization",
+              "value": "Bearer .+",
+              "invert": true,
+              "operator": "regex"
+            }
+          ],
+          "rulesOperator": "AND",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "user-config-update-success",
+          "body": "{\n  \"updated\": true,\n  \"updatedAt\": \"{{now}}\"\n}",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "Config updated",
+          "headers": [
+            { "key": "Content-Type", "value": "application/json" }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [
+            {
+              "target": "header",
+              "modifier": "Authorization",
+              "value": "Bearer .+",
+              "invert": false,
+              "operator": "regex"
+            }
+          ],
+          "rulesOperator": "AND",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null
+    },
+    {
+      "uuid": "integrations-get",
+      "type": "http",
+      "documentation": "Get integration health statuses",
+      "method": "get",
+      "endpoint": "api/integrations/:userId",
+      "responses": [
+        {
+          "uuid": "integrations-get-unauthorized",
+          "body": "{\n  \"error\": \"Unauthorized\"\n}",
+          "latency": 0,
+          "statusCode": 401,
+          "label": "Unauthorized",
+          "headers": [
+            { "key": "Content-Type", "value": "application/json" }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [
+            {
+              "target": "header",
+              "modifier": "Authorization",
+              "value": "Bearer .+",
+              "invert": true,
+              "operator": "regex"
+            }
+          ],
+          "rulesOperator": "AND",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "integrations-get-success",
+          "body": "[\n  {\n    \"service\": \"google\",\n    \"status\": \"connected\",\n    \"lastSync\": \"2026-04-03T08:00:00Z\",\n    \"errorMessage\": null,\n    \"details\": {\n      \"apis\": [\"maps\", \"places\", \"gmail\", \"calendar\"],\n      \"quotaUsed\": 42,\n      \"quotaLimit\": 100\n    }\n  },\n  {\n    \"service\": \"appfolio\",\n    \"status\": \"connected\",\n    \"lastSync\": \"2026-04-03T07:30:00Z\",\n    \"errorMessage\": null,\n    \"details\": {\n      \"propertiesManaged\": 156,\n      \"lastPropertySync\": \"2026-04-03T07:30:00Z\"\n    }\n  },\n  {\n    \"service\": \"buildium\",\n    \"status\": \"connected\",\n    \"lastSync\": \"2026-04-02T22:00:00Z\",\n    \"errorMessage\": null,\n    \"details\": {\n      \"unitsManaged\": 89,\n      \"lastLeaseSync\": \"2026-04-02T22:00:00Z\"\n    }\n  },\n  {\n    \"service\": \"openai\",\n    \"status\": \"connected\",\n    \"lastSync\": \"2026-04-03T09:15:00Z\",\n    \"errorMessage\": null\n  }\n]",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "All integrations healthy",
+          "headers": [
+            { "key": "Content-Type", "value": "application/json" }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [
+            {
+              "target": "header",
+              "modifier": "Authorization",
+              "value": "Bearer .+",
+              "invert": false,
+              "operator": "regex"
+            }
+          ],
+          "rulesOperator": "AND",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null
+    },
+    {
+      "uuid": "integrations-refresh",
+      "type": "http",
+      "documentation": "Trigger integration re-check",
+      "method": "post",
+      "endpoint": "api/integrations/:userId/refresh",
+      "responses": [
+        {
+          "uuid": "integrations-refresh-unauthorized",
+          "body": "{\n  \"error\": \"Unauthorized\"\n}",
+          "latency": 0,
+          "statusCode": 401,
+          "label": "Unauthorized",
+          "headers": [
+            { "key": "Content-Type", "value": "application/json" }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [
+            {
+              "target": "header",
+              "modifier": "Authorization",
+              "value": "Bearer .+",
+              "invert": true,
+              "operator": "regex"
+            }
+          ],
+          "rulesOperator": "AND",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "integrations-refresh-success",
+          "body": "{\n  \"refreshed\": true,\n  \"statuses\": [\n    { \"service\": \"google\", \"status\": \"connected\", \"lastSync\": \"{{now}}\" },\n    { \"service\": \"appfolio\", \"status\": \"connected\", \"lastSync\": \"{{now}}\" },\n    { \"service\": \"buildium\", \"status\": \"connected\", \"lastSync\": \"{{now}}\" },\n    { \"service\": \"openai\", \"status\": \"connected\", \"lastSync\": \"{{now}}\" }\n  ]\n}",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "All refreshed",
+          "headers": [
+            { "key": "Content-Type", "value": "application/json" }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [
+            {
+              "target": "header",
+              "modifier": "Authorization",
+              "value": "Bearer .+",
+              "invert": false,
+              "operator": "regex"
+            }
+          ],
+          "rulesOperator": "AND",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null
+    }
+  ],
+  "rootChildren": [
+    { "type": "route", "uuid": "auth-login" },
+    { "type": "route", "uuid": "auth-verify-token" },
+    { "type": "route", "uuid": "auth-logout" },
+    { "type": "route", "uuid": "keys-create" },
+    { "type": "route", "uuid": "keys-list" },
+    { "type": "route", "uuid": "keys-get-single" },
+    { "type": "route", "uuid": "keys-delete" },
+    { "type": "route", "uuid": "keys-validate" },
+    { "type": "route", "uuid": "onboarding-status-get" },
+    { "type": "route", "uuid": "onboarding-status-update" },
+    { "type": "route", "uuid": "user-config-get" },
+    { "type": "route", "uuid": "user-config-update" },
+    { "type": "route", "uuid": "integrations-get" },
+    { "type": "route", "uuid": "integrations-refresh" }
+  ],
+  "proxyMode": false,
+  "proxyHost": "",
+  "proxyRemovePrefix": false,
+  "tlsOptions": {
+    "enabled": false,
+    "type": "CERT",
+    "pfxPath": "",
+    "certPath": "",
+    "keyPath": "",
+    "caPath": "",
+    "passphrase": ""
+  },
+  "cors": true,
+  "headers": [
+    { "key": "Content-Type", "value": "application/json" },
+    { "key": "Access-Control-Allow-Origin", "value": "*" },
+    { "key": "Access-Control-Allow-Methods", "value": "GET,POST,PUT,DELETE,PATCH,OPTIONS" },
+    { "key": "Access-Control-Allow-Headers", "value": "Content-Type, Authorization, Origin, Accept" }
+  ],
+  "proxyReqHeaders": [],
+  "proxyResHeaders": [],
+  "data": [],
+  "callbacks": []
+}
