@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Helixis API Test Dashboard</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0f1117; color: #e1e4e8; min-height: 100vh; }
+
+    /* Header */
+    .header { background: #161b22; border-bottom: 1px solid #30363d; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; }
+    .header h1 { font-size: 20px; font-weight: 600; }
+    .header h1 span { color: #58a6ff; }
+    .connection-bar { display: flex; align-items: center; gap: 12px; }
+    .connection-bar input { background: #0d1117; border: 1px solid #30363d; color: #e1e4e8; padding: 6px 12px; border-radius: 6px; width: 260px; font-size: 13px; }
+    .status-dot { width: 10px; height: 10px; border-radius: 50%; background: #f85149; }
+    .status-dot.connected { background: #3fb950; }
+    .status-label { font-size: 13px; color: #8b949e; }
+
+    /* Layout */
+    .container { display: grid; grid-template-columns: 220px 1fr; min-height: calc(100vh - 57px); }
+
+    /* Sidebar Nav */
+    .sidebar { background: #161b22; border-right: 1px solid #30363d; padding: 16px 0; }
+    .nav-section { padding: 8px 16px; font-size: 11px; text-transform: uppercase; color: #8b949e; letter-spacing: 0.5px; margin-top: 8px; }
+    .nav-item { padding: 8px 16px; cursor: pointer; font-size: 14px; display: flex; align-items: center; gap: 8px; transition: background 0.15s; }
+    .nav-item:hover { background: #1c2128; }
+    .nav-item.active { background: #1c2128; color: #58a6ff; border-right: 2px solid #58a6ff; }
+    .nav-icon { width: 16px; text-align: center; font-size: 14px; }
+
+    /* Main Content */
+    .main { padding: 24px; overflow-y: auto; }
+
+    /* Cards */
+    .card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; margin-bottom: 16px; }
+    .card-header { padding: 12px 16px; border-bottom: 1px solid #30363d; font-weight: 600; font-size: 14px; display: flex; align-items: center; justify-content: space-between; }
+    .card-body { padding: 16px; }
+
+    /* Forms */
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 12px; color: #8b949e; margin-bottom: 4px; }
+    .form-group input, .form-group select { width: 100%; background: #0d1117; border: 1px solid #30363d; color: #e1e4e8; padding: 8px 12px; border-radius: 6px; font-size: 13px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    /* Buttons */
+    .btn { padding: 8px 16px; border-radius: 6px; border: 1px solid #30363d; cursor: pointer; font-size: 13px; font-weight: 500; transition: all 0.15s; }
+    .btn-primary { background: #238636; border-color: #238636; color: #fff; }
+    .btn-primary:hover { background: #2ea043; }
+    .btn-danger { background: #da3633; border-color: #da3633; color: #fff; }
+    .btn-danger:hover { background: #f85149; }
+    .btn-secondary { background: #21262d; color: #e1e4e8; }
+    .btn-secondary:hover { background: #30363d; }
+    .btn-blue { background: #1f6feb; border-color: #1f6feb; color: #fff; }
+    .btn-blue:hover { background: #388bfd; }
+    .btn-sm { padding: 4px 10px; font-size: 12px; }
+    .btn-group { display: flex; gap: 8px; margin-top: 12px; }
+
+    /* Tables */
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { text-align: left; padding: 8px 12px; border-bottom: 1px solid #30363d; color: #8b949e; font-weight: 500; font-size: 12px; }
+    td { padding: 8px 12px; border-bottom: 1px solid #21262d; }
+
+    /* Badges */
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 500; }
+    .badge-green { background: #0d4429; color: #3fb950; }
+    .badge-red { background: #3d1418; color: #f85149; }
+    .badge-yellow { background: #3d2e00; color: #d29922; }
+    .badge-blue { background: #0c2d6b; color: #58a6ff; }
+
+    /* Response Panel */
+    .response-panel { background: #0d1117; border: 1px solid #30363d; border-radius: 6px; margin-top: 12px; overflow: hidden; }
+    .response-header { padding: 8px 12px; border-bottom: 1px solid #30363d; display: flex; align-items: center; justify-content: space-between; font-size: 12px; }
+    .response-status { font-weight: 600; }
+    .response-status.s2xx { color: #3fb950; }
+    .response-status.s4xx { color: #f85149; }
+    .response-body { padding: 12px; font-family: 'SF Mono', 'Fira Code', monospace; font-size: 12px; white-space: pre-wrap; max-height: 300px; overflow-y: auto; color: #8b949e; }
+
+    /* Integration Cards */
+    .integration-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+    .integration-card { background: #0d1117; border: 1px solid #30363d; border-radius: 8px; padding: 16px; }
+    .integration-card-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .integration-icon { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+    .integration-icon.google { background: #1a3a5c; }
+    .integration-icon.appfolio { background: #2d1a3a; }
+    .integration-icon.buildium { background: #1a3a2d; }
+    .integration-icon.openai { background: #3a3a1a; }
+    .integration-name { font-weight: 600; font-size: 14px; }
+    .integration-detail { font-size: 12px; color: #8b949e; margin-top: 4px; }
+    .integration-meta { display: flex; justify-content: space-between; font-size: 12px; color: #8b949e; margin-top: 8px; padding-top: 8px; border-top: 1px solid #21262d; }
+
+    /* Steps */
+    .step-list { list-style: none; }
+    .step-item { padding: 8px 0; display: flex; align-items: center; gap: 10px; font-size: 13px; }
+    .step-check { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #30363d; display: flex; align-items: center; justify-content: center; font-size: 11px; }
+    .step-check.done { background: #238636; border-color: #238636; }
+
+    /* Log */
+    .log-entries { max-height: 200px; overflow-y: auto; }
+    .log-entry { padding: 4px 0; font-size: 12px; font-family: monospace; border-bottom: 1px solid #21262d; display: flex; gap: 8px; }
+    .log-method { font-weight: 600; min-width: 50px; }
+    .log-method.GET { color: #58a6ff; }
+    .log-method.POST { color: #3fb950; }
+    .log-method.PUT { color: #d29922; }
+    .log-method.DELETE { color: #f85149; }
+    .log-path { color: #8b949e; flex: 1; }
+    .log-status { font-weight: 600; }
+    .log-status.s2xx { color: #3fb950; }
+    .log-status.s4xx { color: #f85149; }
+
+    /* Page sections (hidden by default) */
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* Animations */
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .page.active { animation: fadeIn 0.2s ease; }
+
+    /* Config display */
+    .config-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .config-item { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #21262d; font-size: 13px; }
+    .config-key { color: #8b949e; }
+    .config-value { font-weight: 500; }
+
+    /* Toast */
+    .toast { position: fixed; bottom: 24px; right: 24px; background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 12px 20px; font-size: 13px; z-index: 100; transform: translateY(80px); opacity: 0; transition: all 0.3s ease; }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.success { border-color: #238636; }
+    .toast.error { border-color: #da3633; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <h1><span>Helixis</span> API Test Dashboard</h1>
+  <div class="connection-bar">
+    <input type="text" id="baseUrl" value="http://localhost:3001" placeholder="API Base URL">
+    <button class="btn btn-secondary btn-sm" onclick="checkConnection()">Connect</button>
+    <div class="status-dot" id="statusDot"></div>
+    <span class="status-label" id="statusLabel">Disconnected</span>
+  </div>
+</div>
+
+<div class="container">
+  <div class="sidebar">
+    <div class="nav-section">Authentication</div>
+    <div class="nav-item active" onclick="showPage('auth', this)">
+      <span class="nav-icon">🔑</span> Login / Auth
+    </div>
+
+    <div class="nav-section">Onboarding</div>
+    <div class="nav-item" onclick="showPage('keys', this)">
+      <span class="nav-icon">🗝</span> API Keys
+    </div>
+    <div class="nav-item" onclick="showPage('onboarding', this)">
+      <span class="nav-icon">📋</span> Onboarding Status
+    </div>
+    <div class="nav-item" onclick="showPage('config', this)">
+      <span class="nav-icon">⚙</span> User Config
+    </div>
+
+    <div class="nav-section">Integrations</div>
+    <div class="nav-item" onclick="showPage('integrations', this)">
+      <span class="nav-icon">🔗</span> Health Check
+    </div>
+
+    <div class="nav-section">Testing</div>
+    <div class="nav-item" onclick="showPage('errors', this)">
+      <span class="nav-icon">⚠</span> Error Scenarios
+    </div>
+    <div class="nav-item" onclick="showPage('log', this)">
+      <span class="nav-icon">📜</span> Request Log
+    </div>
+  </div>
+
+  <div class="main">
+
+    <!-- AUTH PAGE -->
+    <div class="page active" id="page-auth">
+      <div class="card">
+        <div class="card-header">Login</div>
+        <div class="card-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Email</label>
+              <input type="email" id="loginEmail" value="user@helixis.com">
+            </div>
+            <div class="form-group">
+              <label>Password</label>
+              <input type="password" id="loginPassword" value="testpass123">
+            </div>
+          </div>
+          <div class="btn-group">
+            <button class="btn btn-primary" onclick="doLogin()">Login</button>
+            <button class="btn btn-secondary" onclick="doVerifyToken()">Verify Token</button>
+            <button class="btn btn-danger" onclick="doLogout()">Logout</button>
+          </div>
+          <div class="response-panel" id="auth-response" style="display:none"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          Session Info
+          <span class="badge" id="authBadge">No session</span>
+        </div>
+        <div class="card-body">
+          <div class="config-item"><span class="config-key">Token</span> <span class="config-value" id="sessionToken">—</span></div>
+          <div class="config-item"><span class="config-key">User ID</span> <span class="config-value" id="sessionUserId">—</span></div>
+          <div class="config-item"><span class="config-key">Expires</span> <span class="config-value" id="sessionExpires">—</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- KEYS PAGE -->
+    <div class="page" id="page-keys">
+      <div class="card">
+        <div class="card-header">Save New API Key <span class="badge badge-blue">Onboarding Flow</span></div>
+        <div class="card-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Service</label>
+              <select id="keyService">
+                <option value="google">Google API</option>
+                <option value="appfolio">AppFolio</option>
+                <option value="buildium">Buildium</option>
+                <option value="openai">OpenAI</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Label</label>
+              <input type="text" id="keyLabel" value="Google Maps API">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>API Key</label>
+            <input type="text" id="keyValue" value="AIzaSyFakeKey12345" placeholder="Enter API key">
+          </div>
+          <div class="btn-group">
+            <button class="btn btn-primary" onclick="doCreateKey()">Save Key</button>
+          </div>
+          <div class="response-panel" id="keys-create-response" style="display:none"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          Stored Keys <span class="badge badge-blue">Sidebar View</span>
+          <button class="btn btn-secondary btn-sm" onclick="doListKeys()">Refresh</button>
+        </div>
+        <div class="card-body">
+          <table>
+            <thead>
+              <tr><th>Service</th><th>Label</th><th>Masked Key</th><th>Status</th><th>Created</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="keysTableBody">
+              <tr><td colspan="6" style="text-align:center;color:#8b949e">Click Refresh to load keys</td></tr>
+            </tbody>
+          </table>
+          <div class="response-panel" id="keys-list-response" style="display:none"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ONBOARDING PAGE -->
+    <div class="page" id="page-onboarding">
+      <div class="card">
+        <div class="card-header">
+          Onboarding Progress
+          <button class="btn btn-secondary btn-sm" onclick="doGetOnboarding()">Check Status</button>
+        </div>
+        <div class="card-body">
+          <ul class="step-list" id="onboardingSteps">
+            <li class="step-item"><div class="step-check">?</div> Click "Check Status" to load</li>
+          </ul>
+          <div class="response-panel" id="onboarding-response" style="display:none"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONFIG PAGE -->
+    <div class="page" id="page-config">
+      <div class="card">
+        <div class="card-header">
+          User Preferences
+          <button class="btn btn-secondary btn-sm" onclick="doGetConfig()">Load Config</button>
+        </div>
+        <div class="card-body" id="configBody">
+          <p style="color:#8b949e;font-size:13px">Click "Load Config" to fetch user preferences</p>
+          <div class="response-panel" id="config-response" style="display:none"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- INTEGRATIONS PAGE -->
+    <div class="page" id="page-integrations">
+      <div class="card">
+        <div class="card-header">
+          Integration Health
+          <div>
+            <button class="btn btn-secondary btn-sm" onclick="doGetIntegrations()">Check Health</button>
+            <button class="btn btn-blue btn-sm" onclick="doRefreshIntegrations()">Refresh All</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="integration-grid" id="integrationsGrid">
+            <p style="color:#8b949e;font-size:13px">Click "Check Health" to load integration statuses</p>
+          </div>
+          <div class="response-panel" id="integrations-response" style="display:none"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ERROR SCENARIOS PAGE -->
+    <div class="page" id="page-errors">
+      <div class="card">
+        <div class="card-header">Error Scenario Testing</div>
+        <div class="card-body">
+          <p style="font-size:13px;color:#8b949e;margin-bottom:16px">Test that the API returns correct error responses for invalid requests.</p>
+          <table>
+            <thead><tr><th>Scenario</th><th>Expected</th><th>Result</th><th></th></tr></thead>
+            <tbody>
+              <tr>
+                <td>GET /api/keys without auth token</td>
+                <td><span class="badge badge-red">401</span></td>
+                <td id="err-result-1">—</td>
+                <td><button class="btn btn-secondary btn-sm" onclick="testError(1)">Run</button></td>
+              </tr>
+              <tr>
+                <td>GET /api/keys with auth but no userId</td>
+                <td><span class="badge badge-yellow">400</span></td>
+                <td id="err-result-2">—</td>
+                <td><button class="btn btn-secondary btn-sm" onclick="testError(2)">Run</button></td>
+              </tr>
+              <tr>
+                <td>GET /api/keys/nonexistent-id</td>
+                <td><span class="badge badge-red">404</span></td>
+                <td id="err-result-3">—</td>
+                <td><button class="btn btn-secondary btn-sm" onclick="testError(3)">Run</button></td>
+              </tr>
+              <tr>
+                <td>GET /api/users/:id/onboarding-status without auth</td>
+                <td><span class="badge badge-red">401</span></td>
+                <td id="err-result-4">—</td>
+                <td><button class="btn btn-secondary btn-sm" onclick="testError(4)">Run</button></td>
+              </tr>
+              <tr>
+                <td>GET /api/integrations/:id without auth</td>
+                <td><span class="badge badge-red">401</span></td>
+                <td id="err-result-5">—</td>
+                <td><button class="btn btn-secondary btn-sm" onclick="testError(5)">Run</button></td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="btn-group">
+            <button class="btn btn-primary" onclick="runAllErrors()">Run All Error Tests</button>
+          </div>
+          <div class="response-panel" id="errors-response" style="display:none"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LOG PAGE -->
+    <div class="page" id="page-log">
+      <div class="card">
+        <div class="card-header">
+          Request Log
+          <button class="btn btn-secondary btn-sm" onclick="clearLog()">Clear</button>
+        </div>
+        <div class="card-body">
+          <div class="log-entries" id="logEntries">
+            <p style="color:#8b949e;font-size:13px">Requests will appear here as you interact with the dashboard.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // State
+  let token = null;
+  let userId = null;
+  let logItems = [];
+
+  function getBase() { return document.getElementById('baseUrl').value.replace(/\/$/, ''); }
+
+  // Navigation
+  function showPage(id, el) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById('page-' + id).classList.add('active');
+    if (el) el.classList.add('active');
+  }
+
+  // Toast
+  function showToast(msg, type = 'success') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'toast show ' + type;
+    setTimeout(() => t.classList.remove('show'), 3000);
+  }
+
+  // Response display
+  function showResponse(containerId, status, data, method, path) {
+    const el = document.getElementById(containerId);
+    el.style.display = 'block';
+    const statusClass = status >= 200 && status < 300 ? 's2xx' : 's4xx';
+    el.innerHTML = `
+      <div class="response-header">
+        <span>${method} ${path}</span>
+        <span class="response-status ${statusClass}">${status}</span>
+      </div>
+      <div class="response-body">${typeof data === 'string' ? data : JSON.stringify(data, null, 2)}</div>
+    `;
+  }
+
+  // API helper
+  async function api(method, path, { body, useAuth = true, responsePanel } = {}) {
+    const headers = { 'Content-Type': 'application/json' };
+    if (useAuth && token) headers['Authorization'] = `Bearer ${token}`;
+
+    const opts = { method, headers };
+    if (body) opts.body = JSON.stringify(body);
+
+    const url = getBase() + path;
+    const res = await fetch(url, opts);
+    const text = await res.text();
+    let data;
+    try { data = JSON.parse(text); } catch { data = text; }
+
+    // Log
+    addLog(method, path, res.status);
+
+    if (responsePanel) showResponse(responsePanel, res.status, data, method, path);
+
+    return { status: res.status, data };
+  }
+
+  // Log
+  function addLog(method, path, status) {
+    logItems.unshift({ method, path, status, time: new Date().toLocaleTimeString() });
+    renderLog();
+  }
+
+  function renderLog() {
+    const el = document.getElementById('logEntries');
+    if (logItems.length === 0) {
+      el.innerHTML = '<p style="color:#8b949e;font-size:13px">No requests yet.</p>';
+      return;
+    }
+    el.innerHTML = logItems.map(l => {
+      const sc = l.status < 400 ? 's2xx' : 's4xx';
+      return `<div class="log-entry">
+        <span style="color:#484f58;font-size:11px">${l.time}</span>
+        <span class="log-method ${l.method}">${l.method}</span>
+        <span class="log-path">${l.path}</span>
+        <span class="log-status ${sc}">${l.status}</span>
+      </div>`;
+    }).join('');
+  }
+
+  function clearLog() { logItems = []; renderLog(); }
+
+  // Connection check
+  async function checkConnection() {
+    try {
+      const res = await fetch(getBase() + '/api/auth/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' } });
+      if (res.ok) {
+        document.getElementById('statusDot').classList.add('connected');
+        document.getElementById('statusLabel').textContent = 'Connected';
+        showToast('Connected to mock API');
+      }
+    } catch {
+      document.getElementById('statusDot').classList.remove('connected');
+      document.getElementById('statusLabel').textContent = 'Disconnected';
+      showToast('Cannot connect to API', 'error');
+    }
+  }
+
+  // AUTH
+  async function doLogin() {
+    const email = document.getElementById('loginEmail').value;
+    const password = document.getElementById('loginPassword').value;
+    const res = await api('POST', '/api/auth/login', {
+      body: { email, password },
+      useAuth: false,
+      responsePanel: 'auth-response',
+    });
+    if (res.status === 200 && res.data.token) {
+      token = res.data.token;
+      userId = res.data.userId;
+      document.getElementById('sessionToken').textContent = token.substring(0, 24) + '...';
+      document.getElementById('sessionUserId').textContent = userId;
+      document.getElementById('sessionExpires').textContent = new Date(res.data.expiresAt).toLocaleString();
+      document.getElementById('authBadge').className = 'badge badge-green';
+      document.getElementById('authBadge').textContent = 'Authenticated';
+      showToast('Logged in as ' + email);
+    }
+  }
+
+  async function doVerifyToken() {
+    if (!token) return showToast('Login first', 'error');
+    await api('POST', '/api/auth/verify-token', {
+      body: { token },
+      useAuth: false,
+      responsePanel: 'auth-response',
+    });
+  }
+
+  async function doLogout() {
+    await api('POST', '/api/auth/logout', { responsePanel: 'auth-response' });
+    token = null; userId = null;
+    document.getElementById('sessionToken').textContent = '—';
+    document.getElementById('sessionUserId').textContent = '—';
+    document.getElementById('sessionExpires').textContent = '—';
+    document.getElementById('authBadge').className = 'badge';
+    document.getElementById('authBadge').textContent = 'No session';
+    showToast('Logged out');
+  }
+
+  // KEYS
+  async function doCreateKey() {
+    if (!token) return showToast('Login first', 'error');
+    const service = document.getElementById('keyService').value;
+    const label = document.getElementById('keyLabel').value;
+    const apiKey = document.getElementById('keyValue').value;
+    const res = await api('POST', '/api/keys', {
+      body: { userId, service, apiKey, label },
+      responsePanel: 'keys-create-response',
+    });
+    if (res.status === 201) showToast('Key saved for ' + service);
+  }
+
+  async function doListKeys() {
+    if (!token) return showToast('Login first', 'error');
+    const res = await api('GET', `/api/keys?userId=${userId}`, { responsePanel: 'keys-list-response' });
+    if (res.status === 200 && Array.isArray(res.data)) {
+      const tbody = document.getElementById('keysTableBody');
+      if (res.data.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#8b949e">No keys found</td></tr>';
+        return;
+      }
+      tbody.innerHTML = res.data.map(k => `
+        <tr>
+          <td><span class="badge badge-blue">${k.service}</span></td>
+          <td>${k.label}</td>
+          <td style="font-family:monospace;font-size:12px">${k.maskedKey}</td>
+          <td><span class="badge badge-green">${k.status}</span></td>
+          <td style="font-size:12px;color:#8b949e">${new Date(k.createdAt).toLocaleDateString()}</td>
+          <td>
+            <button class="btn btn-secondary btn-sm" onclick="doValidateKey('${k.id}')">Validate</button>
+            <button class="btn btn-danger btn-sm" onclick="doDeleteKey('${k.id}')">Delete</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+  }
+
+  async function doValidateKey(id) {
+    const res = await api('POST', `/api/keys/${id}/validate`, { responsePanel: 'keys-list-response' });
+    if (res.data?.valid) showToast('Key is valid');
+    else showToast('Key validation failed', 'error');
+  }
+
+  async function doDeleteKey(id) {
+    const res = await api('DELETE', `/api/keys/${id}`, { responsePanel: 'keys-list-response' });
+    if (res.status === 204) { showToast('Key deleted'); doListKeys(); }
+  }
+
+  // ONBOARDING
+  async function doGetOnboarding() {
+    if (!token) return showToast('Login first', 'error');
+    const res = await api('GET', `/api/users/${userId}/onboarding-status`, { responsePanel: 'onboarding-response' });
+    if (res.status === 200) {
+      const steps = res.data.steps;
+      const stepLabels = {
+        accountCreated: 'Account Created',
+        keysAdded: 'API Keys Added',
+        preferencesSet: 'Preferences Configured',
+        integrationTested: 'Integration Tested',
+        googleApiConfigured: 'Google API Configured',
+        appfolioConnected: 'AppFolio Connected',
+        buildiumConnected: 'Buildium Connected',
+      };
+      const ul = document.getElementById('onboardingSteps');
+      ul.innerHTML = Object.entries(stepLabels).map(([key, label]) => {
+        const done = steps[key];
+        return `<li class="step-item">
+          <div class="step-check ${done ? 'done' : ''}">${done ? '✓' : ''}</div>
+          ${label}
+        </li>`;
+      }).join('');
+      if (res.data.completed) {
+        ul.innerHTML += `<li class="step-item" style="margin-top:8px;color:#3fb950;font-weight:600">
+          Onboarding complete — ${new Date(res.data.completedAt).toLocaleDateString()}
+        </li>`;
+      }
+    }
+  }
+
+  // CONFIG
+  async function doGetConfig() {
+    if (!token) return showToast('Login first', 'error');
+    const res = await api('GET', `/api/users/${userId}/config`, { responsePanel: 'config-response' });
+    if (res.status === 200) {
+      const c = res.data;
+      const el = document.getElementById('configBody');
+      el.innerHTML = `
+        <div class="config-grid">
+          <div>
+            <h3 style="font-size:13px;margin-bottom:8px;color:#8b949e">General</h3>
+            <div class="config-item"><span class="config-key">Theme</span><span class="config-value">${c.theme}</span></div>
+            <div class="config-item"><span class="config-key">Default Service</span><span class="config-value">${c.defaultService}</span></div>
+            <div class="config-item"><span class="config-key">Sidebar Position</span><span class="config-value">${c.sidebarPosition}</span></div>
+            <div class="config-item"><span class="config-key">Notifications</span><span class="config-value">${c.notifications ? 'On' : 'Off'}</span></div>
+            <div class="config-item"><span class="config-key">Auto Refresh</span><span class="config-value">${c.autoRefreshInterval}s</span></div>
+            <div class="config-item"><span class="config-key">Enabled</span><span class="config-value">${c.enabledIntegrations?.join(', ')}</span></div>
+          </div>
+          <div>
+            <h3 style="font-size:13px;margin-bottom:8px;color:#8b949e">Google API</h3>
+            <div class="config-item"><span class="config-key">Project ID</span><span class="config-value">${c.googleConfig?.projectId}</span></div>
+            <div class="config-item"><span class="config-key">APIs</span><span class="config-value">${c.googleConfig?.enabledApis?.join(', ')}</span></div>
+            <div class="config-item"><span class="config-key">Quota Alert</span><span class="config-value">${c.googleConfig?.quotaAlertThreshold}%</span></div>
+
+            <h3 style="font-size:13px;margin:12px 0 8px;color:#8b949e">AppFolio</h3>
+            <div class="config-item"><span class="config-key">URL</span><span class="config-value">${c.appfolioConfig?.propertyManagerUrl}</span></div>
+            <div class="config-item"><span class="config-key">Sync</span><span class="config-value">${c.appfolioConfig?.syncFrequency}</span></div>
+
+            <h3 style="font-size:13px;margin:12px 0 8px;color:#8b949e">Buildium</h3>
+            <div class="config-item"><span class="config-key">Domain</span><span class="config-value">${c.buildiumConfig?.accountDomain}</span></div>
+            <div class="config-item"><span class="config-key">Sync</span><span class="config-value">${c.buildiumConfig?.syncFrequency}</span></div>
+          </div>
+        </div>
+        <div class="response-panel" id="config-response" style="display:none"></div>
+      `;
+    }
+  }
+
+  // INTEGRATIONS
+  async function doGetIntegrations() {
+    if (!token) return showToast('Login first', 'error');
+    const res = await api('GET', `/api/integrations/${userId}`, { responsePanel: 'integrations-response' });
+    if (res.status === 200 && Array.isArray(res.data)) {
+      const icons = { google: '🌐', appfolio: '🏠', buildium: '🏢', openai: '🤖' };
+      const grid = document.getElementById('integrationsGrid');
+      grid.innerHTML = res.data.map(i => `
+        <div class="integration-card">
+          <div class="integration-card-header">
+            <div class="integration-icon ${i.service}">${icons[i.service] || '🔗'}</div>
+            <div>
+              <div class="integration-name">${i.service.charAt(0).toUpperCase() + i.service.slice(1)}</div>
+              <div class="integration-detail">${i.status === 'connected' ? 'All systems operational' : i.errorMessage || 'Error'}</div>
+            </div>
+            <span class="badge ${i.status === 'connected' ? 'badge-green' : 'badge-red'}" style="margin-left:auto">${i.status}</span>
+          </div>
+          ${i.details ? `<div style="font-size:12px;color:#8b949e">${formatDetails(i.service, i.details)}</div>` : ''}
+          <div class="integration-meta">
+            <span>Last sync: ${new Date(i.lastSync).toLocaleString()}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+  }
+
+  function formatDetails(service, d) {
+    if (service === 'google') return `APIs: ${d.apis?.join(', ')} | Quota: ${d.quotaUsed}/${d.quotaLimit}`;
+    if (service === 'appfolio') return `Properties: ${d.propertiesManaged}`;
+    if (service === 'buildium') return `Units: ${d.unitsManaged}`;
+    return '';
+  }
+
+  async function doRefreshIntegrations() {
+    if (!token) return showToast('Login first', 'error');
+    const res = await api('POST', `/api/integrations/${userId}/refresh`, { responsePanel: 'integrations-response' });
+    if (res.data?.refreshed) {
+      showToast('All integrations refreshed');
+      doGetIntegrations();
+    }
+  }
+
+  // ERROR TESTS
+  async function testError(n) {
+    let res;
+    const resultEl = document.getElementById(`err-result-${n}`);
+    const expected = { 1: 401, 2: 400, 3: 404, 4: 401, 5: 401 };
+
+    try {
+      switch (n) {
+        case 1: res = await api('GET', '/api/keys?userId=test', { useAuth: false, responsePanel: 'errors-response' }); break;
+        case 2: res = await api('GET', '/api/keys', { responsePanel: 'errors-response' }); break;
+        case 3: res = await api('GET', '/api/keys/nonexistent-id', { responsePanel: 'errors-response' }); break;
+        case 4: res = await api('GET', '/api/users/test/onboarding-status', { useAuth: false, responsePanel: 'errors-response' }); break;
+        case 5: res = await api('GET', '/api/integrations/test', { useAuth: false, responsePanel: 'errors-response' }); break;
+      }
+      const pass = res.status === expected[n];
+      resultEl.innerHTML = `<span class="badge ${pass ? 'badge-green' : 'badge-red'}">${res.status} ${pass ? 'PASS' : 'FAIL'}</span>`;
+    } catch (err) {
+      resultEl.innerHTML = `<span class="badge badge-red">ERR</span>`;
+    }
+  }
+
+  async function runAllErrors() {
+    for (let i = 1; i <= 5; i++) await testError(i);
+    showToast('All error tests complete');
+  }
+
+  // Auto-connect on load
+  window.addEventListener('load', () => setTimeout(checkConnection, 500));
+</script>
+
+</body>
+</html>
